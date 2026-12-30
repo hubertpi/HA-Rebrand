@@ -263,9 +263,9 @@ To uninstall:
 3. Reload open browser tabs. A loaded document retains its title behavior until refreshed.
 4. Optionally delete `/config/ha_rebrand_local` if you no longer need your images.
 
-Unloading restores the previous index template, static login-page handler, and
+Unloading restores the previous index template, login and static file handlers, and
 owned web app manifest fields. Public icon URLs become unavailable.
-HA package files are never modified. If another component has replaced either
+HA package files are never modified. If another component has replaced an installed
 hook after HA Rebrand, a warning is logged; restart Core to clear the remaining
 in-memory changes.
 
@@ -286,6 +286,18 @@ If you cannot reach the UI, remove
 `/config/custom_components/ha_rebrand_local` through Terminal/file access and
 restart Core. HA safe mode also skips custom integrations. Do not edit `.storage`
 files to remove the integration.
+
+## Browser tab icons
+
+Setting a favicon also changes what Home Assistant serves at
+`/static/icons/favicon.ico`, including for anonymous visitors. This shared
+URL applies even when login customization is off. Branded pages link to a PNG
+whose URL changes with the artwork, before any page scripts run.
+
+After changing the file, reload the integration and open a fresh tab.
+A browser or service worker can still return a previously stored icon for the
+native URL, including after removal. Compare with a fresh browser profile if
+needed. Leave site data and push subscriptions intact.
 
 ## Technical details
 

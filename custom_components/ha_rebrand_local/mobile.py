@@ -14,6 +14,7 @@ from PIL import Image, ImageChops, ImageOps, ImageStat
 
 from .branding import Branding
 from .const import DOMAIN
+from .favicon import make_ico
 
 _LOGGER = logging.getLogger(__name__)
 ICON_PATH = "/api/ha_rebrand_local/icon/"
@@ -22,7 +23,7 @@ VIEW_REGISTERED = f"{DOMAIN}_icon_view_registered"
 
 @dataclass
 class MobileAssets:
-    """Only generated PNG bytes and their public display metadata."""
+    """Generated image bytes and their public display metadata."""
 
     files: dict[str, bytes]
     icons: list[dict] | None
@@ -30,6 +31,7 @@ class MobileAssets:
     touch_url: str | None
     notification_icon_url: str
     notification_badge_url: str | None = None
+    favicon_ico: bytes | None = None
 
 
 def prepare_mobile_assets(branding: Branding) -> MobileAssets:
@@ -89,7 +91,13 @@ def prepare_mobile_assets(branding: Branding) -> MobileAssets:
     notification_icon_url = save(Image.new("RGBA", (96, 96)))
     notification_badge_url = icon(branding.favicon, 96, badge=True) if branding.favicon else None
     return MobileAssets(
-        files, icons, favicon_url, touch_url, notification_icon_url, notification_badge_url
+        files,
+        icons,
+        favicon_url,
+        touch_url,
+        notification_icon_url,
+        notification_badge_url,
+        make_ico(files[favicon_url.removeprefix(ICON_PATH)]) if favicon_url else None,
     )
 
 

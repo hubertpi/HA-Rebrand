@@ -11,6 +11,7 @@ from homeassistant.exceptions import ConfigEntryError
 
 from .branding import BrandedTemplate, CompatibilityError, load_branding, transform_html
 from .const import DEFAULTS, DOMAIN
+from .favicon import FaviconHook, prepare_favicon_hook
 from .login import LoginHook, prepare_login_hook
 from .mobile import (
     ManifestBranding,
@@ -36,6 +37,7 @@ class Runtime:
     mobile: MobileAssets | None = None
     manifest: ManifestBranding | None = None
     notifications: NotificationBranding | None = None
+    favicon: FaviconHook | None = None
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -76,6 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             )
         )
         login = await prepare_login_hook(hass, branding)
+        favicon = prepare_favicon_hook(hass, mobile.favicon_ico) if mobile.favicon_ico else None
     except (OSError, ValueError) as err:
         raise ConfigEntryError(f"Branding was not applied: {err}") from err
     if view._template_cache is not original:
@@ -88,11 +91,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if login is not None:
         login.install()
     manifest.install()
+    if favicon is not None:
+        favicon.install()
     # Compatibility-sensitive hook: HA 2026.10.4 reads this cache directly.
     # Do not override IndexView methods, change routes, or clear global caches.
     view._template_cache = branded
     notifications = NotificationBranding(hass, mobile)
-    hass.data[DOMAIN] = Runtime(view, original, branded, login, mobile, manifest, notifications)
+    hass.data[DOMAIN] = Runtime(
+        view, original, branded, login, mobile, manifest, notifications, favicon
+    )
     try:
         await notifications.start()
     except Exception, asyncio.CancelledError:
@@ -104,6 +111,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Restore only the template we own, preserving any later third-party hook."""
     if (runtime := hass.data.pop(DOMAIN, None)) is not None:
+        if runtime.favicon is not None:
+            runtime.favicon.restore()
         if runtime.notifications is not None:
             runtime.notifications.restore()
         if runtime.manifest is not None:

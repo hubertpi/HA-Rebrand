@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.13
+
+- Serve the configured favicon at Home Assistant's native favicon URL as a
+  multi-size ICO. Restore the original handlers on disable or unload.
+- Put the content-hashed PNG link before scripts in the dashboard and branded
+  login HTML. Keep that link if launch screen customization fails at runtime.
+- Leave the service worker, push subscriptions and notification handling unchanged.
+
 ## 0.1.12
 
 - Suppress HTML5 notifications' default secondary icon using a transparent PNG,

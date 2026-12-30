@@ -14,6 +14,7 @@ from aiohttp import web
 from homeassistant.components import frontend
 from homeassistant.components.http import KEY_HASS
 from homeassistant.components.http.server import _serve_file
+from homeassistant.components.http.static import CachingStaticResource
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -76,6 +77,7 @@ def make_harness(tmp_path, monkeypatch, real_login=False):
         )
     else:
         app.router.add_get("/auth/authorize", authorize)
+    app.router.register_resource(CachingStaticResource("/static", hass_frontend.where() / "static"))
     app.router.register_resource(view)
     monkeypatch.setattr(frontend.onboarding, "async_is_onboarded", lambda _: True)
     return hass, view, app

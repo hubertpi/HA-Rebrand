@@ -4,6 +4,8 @@ This is a frontend customization, not an authentication or security component.
 
 - No network client, telemetry, remote import, subprocess, external executable,
   configuration API, WebSocket endpoint, or token access exists in the integration.
+- The native favicon GET and HEAD handlers serve only an in-memory ICO derived
+  from the validated tab image. Other static requests go to HA unchanged.
 - One public read-only icon endpoint serves only generated in-memory PNGs for
   active branding. It cannot read arbitrary filenames, receive uploads, change
   settings, return source files, or expose credentials. Unknown/inactive icons
@@ -36,10 +38,10 @@ asset files or Python source are already trusted HA administrators.
 
 ## Known compatibility risk
 
-The instance template cache and static login route handler slot are private HA APIs. A future frontend/Core update can
+The instance template cache and the login and static handler slots are private HA APIs. A future frontend/Core update can
 require an integration update. Guards reject changed markers at setup, runtime
-failure falls back to original HTML, and unload restores the previous template.
-See COMPATIBILITY.md for both exact hooks and the recovery path.
+failure retains the favicon where possible, and unload restores the previous template.
+See COMPATIBILITY.md for the exact hooks and the recovery path.
 
 ## HTML5 notification artwork
 

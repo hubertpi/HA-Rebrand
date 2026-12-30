@@ -1,9 +1,8 @@
 # Validation
 
-Current validation result: **141 Python tests and 8 DOM tests passed**. Ruff lint and format checks
+Current validation result: **145 Python tests and 8 DOM tests passed**. Ruff lint and format checks
 also passed. The test run emitted dependency deprecation warnings from aiohttp
-and backoff; no integration test failed. A headless browser could not be
-provisioned in the development environment, so no browser visual test is claimed.
+and backoff; no integration test failed. Live Home Assistant, browser cache behavior and Android rendering remain unverified.
 
 ## Automated environment
 
@@ -27,7 +26,9 @@ remote scripts or contacting a production HA instance.
 - Attribution visibility enabled/disabled.
 - HTML, JavaScript and Jinja injection strings in brand names.
 - Changed template markers rejected before applying branding.
-- Runtime transformation failure returns the original HTML and logs once.
+- Runtime transformation failure preserves the configured favicon and logs once.
+- Native anonymous GET and HEAD requests, ICO decoding, transparency, conditional
+  requests, changed pixels, disabled branding, restoration and hook ownership.
 - PNG validation, oversized input/dimensions, damaged files, animated PNGs,
   metadata stripping, trailing payload removal, missing files, path/URL rejection,
   and file/directory symlink rejection.
@@ -172,3 +173,12 @@ Sources reviewed:
 This review adds tests and documentation only; it does not change the 0.1.12
 runtime or publish a speculative runtime fix. A controlled test with Rebrand
 disabled and Core restarted is needed to isolate its effect on the phone.
+
+## Manual favicon check
+
+Compare a fresh profile at login with two dashboard tabs in a profile already
+controlled by the HA worker. Inspect the initial HTML for the same hashed PNG
+before the first script. Compare the native ICO response from a network client
+with the browser's response and record any service worker cache hit. Change the
+PNG, reload the entry and check new tabs again. Disable branding and verify the
+stock ICO over HTTP. Keep the worker and push subscription registered throughout.

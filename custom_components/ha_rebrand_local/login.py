@@ -12,7 +12,7 @@ import hass_frontend
 from aiohttp import web
 from homeassistant.components.http.server import _serve_file
 
-from .branding import Branding, CompatibilityError
+from .branding import Branding, CompatibilityError, apply_favicon
 
 _LOGGER = logging.getLogger(__name__)
 _LOGIN_LOGO = re.compile(
@@ -91,19 +91,7 @@ def transform_login_html(html: str, branding: Branding) -> str:
             "</style>"
         )
         html = html.replace("</head>", style + "</head>", 1)
-    if branding.favicon:
-        # Match icon link elements only, never the stock login header image.
-        html = re.sub(
-            r'<link\b(?=[^>]*\brel=["\'](?:shortcut\s+)?icon["\'])[^>]*>',
-            "",
-            html,
-            flags=re.IGNORECASE,
-        )
-        html = html.replace(
-            "</head>",
-            f'<link rel="icon" type="image/png" href="{branding.favicon}"></head>',
-            1,
-        )
+    html = apply_favicon(html, branding.favicon)
     if branding.touch_icon:
         html = html.replace(
             "</head>", f'<link rel="apple-touch-icon" href="{branding.touch_icon}"></head>', 1

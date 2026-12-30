@@ -28,6 +28,30 @@ The hook is intentionally limited to the standard packaged frontend. Frontend
 development repositories are rejected. No frontend class method, router collection,
 authentication API view, or HA package file is changed.
 
+## Native favicon
+
+Core 2026.10.4 registers the packaged static directory through
+`http.server.HomeAssistantHTTP.async_register_static_paths`. Its
+`http.static.CachingStaticResource` normally gives files 31 days of freshness.
+The integration checks the directory and both bound handlers, then wraps
+the existing GET and HEAD route slots without yielding between installation
+and template activation. Only `icons/favicon.ico` uses the in-memory ICO.
+A content ETag validates that representation. File timestamps are ignored.
+The original route handlers are restored individually when still owned.
+
+The packaged 20260930.5 service_worker.js precaches the ICO by revision.
+Workbox ignores all query parameters for precache matching. The static
+runtime route also ignores the search string. A query suffix cannot reliably
+bypass these entries. The hashed PNG path in server-rendered HTML avoids the
+ICO cache key. HTTP no-store on the ICO cannot evict or prevent explicit
+Cache Storage entries. Direct requests intercepted by an existing worker
+can therefore differ from the server response, including after unload.
+
+Previously, one runtime layout error disabled all subsequent transformations
+on that wrapper. New renders could expose the stock link while already open
+tabs retained the custom PNG. This is a possible cause, unconfirmed on a live
+instance. The fallback now applies the favicon independently of layout markers.
+
 ## Login presentation hook
 
 The standard frontend registers GET `/auth/authorize` as a partial of HA's
@@ -71,7 +95,7 @@ name below the logo, and appends scoped styles in the head.
 
 A layout change that removes these markers makes setup fail with a clear error
 before applying branding. If a transformation unexpectedly fails after setup,
-the original HTML is returned. This guard is not a promise that every future
+the fallback preserves the favicon link in a recognizable head. This guard is not a promise that every future
 frontend layout retaining the same markers will look correct.
 
 The supported loading logo is an image referencing

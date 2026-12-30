@@ -118,6 +118,23 @@ def load_branding(config_directory: str, options: dict) -> Branding:
     )
 
 
+def apply_favicon(html: str, url: str | None) -> str:
+    """Keep the content-addressed icon independent of the launch screen layout."""
+    if not url:
+        return html
+    head, end, body = html.partition("</head>")
+    if not end or "<head>" not in head:
+        return html
+    head = re.sub(
+        r'<link\b(?=[^>]*\brel=["\'](?:shortcut\s+)?icon["\'])[^>]*>',
+        "",
+        head,
+        flags=re.IGNORECASE,
+    )
+    link = f'<link rel="icon" type="image/png" href="{url}">'
+    return head.replace("<head>", "<head>" + link, 1) + end + body
+
+
 def transform_html(html: str, branding: Branding) -> str:
     """Replace only the known launch logo, title and launch attribution style."""
     launch = _LAUNCH.search(html)
@@ -164,9 +181,7 @@ def transform_html(html: str, branding: Branding) -> str:
     if branding.hide_foundation:
         styles += "#ha-launch-screen .ohf-logo{visibility:hidden!important;}"
     additions = f'<style id="ha-rebrand-local-style">{styles}</style>'
-    if branding.favicon:
-        html = re.sub(r'<link\b(?=[^>]*\brel=["\']icon["\'])[^>]*>', "", html, flags=re.IGNORECASE)
-        additions += f'<link rel="icon" type="image/png" href="{branding.favicon}">'
+    html = apply_favicon(html, branding.favicon)
     if branding.touch_icon:
         html = re.sub(
             r'<link\b(?=[^>]*\brel=["\'](?:apple-touch-icon|mask-icon)["\'])[^>]*>',
@@ -214,12 +229,12 @@ class BrandedTemplate(jinja2.Template):
     def render(self, *args, **kwargs) -> str:
         html = self.original.render(*args, **kwargs)
         if self.failed:
-            return html
+            return apply_favicon(html, self.branding.favicon)
         try:
             return transform_html(html, self.branding)
         except Exception:
             self.failed = True
             _LOGGER.exception(
-                "HA Rebrand could not customize the launch screen; serving original HTML"
+                "HA Rebrand could not customize the launch screen; serving original HTML with any configured favicon"
             )
-            return html
+            return apply_favicon(html, self.branding.favicon)
